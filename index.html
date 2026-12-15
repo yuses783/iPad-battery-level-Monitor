@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>永信國小 iPad 充電車中控監控看板</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --ok: #10b981;
+      --ok-bg: #ecfdf5;
+      --warn: #f59e0b;
+      --warn-bg: #fffbeb;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --stale: #6366f1;
+      --stale-bg: #eef2ff;
+      --night: #8b5cf6;
+      --night-bg: #f5f3ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #fff;
+      padding: 18px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+    /* 中控儀表板卡片 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .kpi-card.active {
+      outline: 2px solid var(--primary);
+    }
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .kpi-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+    /* 異常總表 */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .b-critical { background: var(--danger-bg); color: var(--danger); }
+    .b-low { background: var(--warn-bg); color: #b45309; }
+    .b-night { background: var(--night-bg); color: var(--night); }
+    .b-stale { background: var(--stale-bg); color: var(--stale); }
+    .b-ok { background: var(--ok-bg); color: #047857; }
+    /* 單車檢視控制列 */
+    .cart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    select {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: #fff;
+      min-width: 240px;
+      cursor: pointer;
+    }
+    .cart-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 12px 0 16px;
+      background: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+    /* 電池格子圖 */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+    }
+    .slot-box {
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      position: relative;
+      transition: transform 0.1s;
+    }
+    .slot-box:hover { transform: scale(1.02); }
+    .slot-box.st-ok { border-left: 4px solid var(--ok); }
+    .slot-box.st-low { border-left: 4px solid var(--warn); background: var(--warn-bg); }
+    .slot-box.st-critical { border-left: 4px solid var(--danger); background: var(--danger-bg); }
+    .slot-box.st-night { border-left: 4px solid var(--night); background: var(--night-bg); }
+    .slot-box.st-stale { border-left: 4px solid var(--stale); background: var(--stale-bg); }
+    .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .slot-bat {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin: 4px 0 2px;
+    }
+    .slot-bar {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .slot-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+    .slot-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="title-group">
+        <h1>🔋 永信國小 iPad 充電車中控儀表板</h1>
+        <div class="subtitle" id="lastUpdate">資料載入中...</div>
+      </div>
+      <div>
+        <button class="btn" onclick="copyLineReport()">📋 複製 LINE 異常通知清單</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 1. 中控 KPI 總覽卡片 -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- 2. 異常平板中控總表 -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">🚨 異常平板中控總表 <span id="filterBadge" class="badge b-critical">顯示全部異常</span></h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="setFilter('ALL')">全部異常</button>
+          <button class="btn btn-outline" onclick="setFilter('critical')">🔴 危險 (&lt;20%)</button>
+          <button class="btn btn-outline" onclick="setFilter('low')">🟠 低電量 (&lt;50%)</button>
+          <button class="btn btn-outline" onclick="setFilter('night')">🟣 半夜未充飽</button>
+          <button class="btn btn-outline" onclick="setFilter('stale')">⚪ 失聯 (&gt;72hr)</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>所屬充電車</th>
+              <th>裝置編號</th>
+              <th>目前電量</th>
+              <th>異常狀態</th>
+              <th>最後回報時間</th>
+              <th>快速查看</th>
+            </tr>
+          </thead>
+          <tbody id="alertTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. 單一充電車下拉選單檢視區 -->
+    <div class="panel" id="cartViewerPanel">
+      <div class="panel-header">
+        <h2 class="panel-title">🛒 充電車逐車電量明細</h2>
+        <div class="cart-controls">
+          <label for="cartSelect" style="font-weight:600; font-size:0.9rem;">選擇充電車：</label>
+          <select id="cartSelect" onchange="renderCart(this.value)"></select>
+        </div>
+      </div>
+      <div class="cart-meta" id="cartMeta"></div>
+      <div class="slots-grid" id="slotsGrid"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已複製到剪貼簿！</div>
+
+  <script>
+    let APP_DATA = null;
+    let CURRENT_FILTER = 'ALL';
+
+    const FLAG_INFO = {
+      critical: { label: '電量危險 (<20%)', cls: 'b-critical' },
+      low:      { label: '低電量 (<50%)',   cls: 'b-low' },
+      night:    { label: '半夜未充飽',      cls: 'b-night' },
+      persist:  { label: '連續低電量',      cls: 'b-low' },
+      stale:    { label: '失聯 (>72hr)',    cls: 'b-stale' }
+    };
+
+    function formatLocalTime(isoStr) {
+      if (!isoStr) return '無紀錄';
+      const d = new Date(isoStr);
+      return d.toLocaleString('zh-TW', {
+        month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      });
+    }
+
+    async function init() {
+      try {
+        const res = await fetch('data.json?t=' + Date.now());
+        APP_DATA = await res.json();
+        document.getElementById('lastUpdate').textContent =
+          `${APP_DATA.schoolName} ｜ 最後更新：${formatLocalTime(APP_DATA.generatedAt)}（共 ${APP_DATA.carts.length} 車 / ${APP_DATA.summary.total} 台）`;
+        renderKPI();
+        renderAlertTable();
+        initCartDropdown();
+      } catch (err) {
+        document.getElementById('lastUpdate').textContent = '讀取 data.json 失敗，請確認檔案是否已上傳。';
+      }
+    }
+
+    function renderKPI() {
+      const s = APP_DATA.summary;
+      const normalCount = s.total - s.needCheck;
+      const cards = [
+        { key: 'ALL', label: '全校納管總數', val: s.total, desc: `正常 ${normalCount} 台`, color: '#0f172a' },
+        { key: 'ALL', label: '待檢查異常總數', val: s.needCheck, desc: '點擊查看全部異常', color: '#ef4444' },
+        { key: 'critical', label: '🔴 沒電 / 危險', val: s.critical, desc: '電量低於 20%', color: '#dc2626' },
+        { key: 'low', label: '🟠 低電量警示', val: s.low, desc: '電量 20% ~ 49%', color: '#d97706' },
+        { key: 'night', label: '🟣 半夜未充飽', val: s.night, desc: '疑似充電線未接好', color: '#7c3aed' },
+        { key: 'stale', label: '⚪ 長期失聯', val: s.stale, desc: '超過 72 小時未回報', color: '#4f46e5' },
+      ];
+      const grid = document.getElementById('kpiGrid');
+      grid.innerHTML = cards.map(c => `
+        <div class="kpi-card" onclick="setFilter('${c.key}')">
+          <div class="kpi-label">${c.label}</div>
+          <div class="kpi-val" style="color:${c.color}">${c.val}</div>
+          <div class="kpi-desc">${c.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function setFilter(f) {
+      CURRENT_FILTER = f;
+      const names = {
+        ALL: '顯示全部異常',
+        critical: '篩選：🔴 沒電/危險 (<20%)',
+        low: '篩選：🟠 低電量 (<50%)',
+        night: '篩選：🟣 半夜未充飽',
+        stale: '篩選：⚪ 失聯 (>72hr)'
+      };
+      document.getElementById('filterBadge').textContent = names[f] || f;
+      renderAlertTable();
+    }
+
+    function renderAlertTable() {
+      const tbody = document.getElementById('alertTableBody');
+      let list = APP_DATA.devices.filter(d => d.flags && d.flags.length > 0);
+      if (CURRENT_FILTER !== 'ALL') {
+        list = list.filter(d => d.flags.includes(CURRENT_FILTER));
+      }
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#10b981; font-weight:700; padding:24px;">🎉 目前此分類下沒有任何異常平板！</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(d => {
+        const badges = d.flags.map(f => `<span class="badge ${FLAG_INFO[f]?.cls || ''}">${FLAG_INFO[f]?.label || f}</span>`).join('');
+        const batColor = d.battery < 20 ? '#dc2626' : (d.battery < 50 ? '#d97706' : '#0f172a');
+        return `
+          <tr>
+            <td><strong>${d.cartLabel}</strong></td>
+            <td><code>${d.name}</code></td>
+            <td style="font-weight:800; color:${batColor};">${d.battery}%</td>
+            <td>${badges}</td>
+            <td style="color:#64748b;">${formatLocalTime(d.reportedAt)}</td>
+            <td><button class="btn btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="jumpToCart('${d.cartId}')">檢視該車</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function initCartDropdown() {
+      const sel = document.getElementById('cartSelect');
+      const b1 = APP_DATA.carts.filter(c => c.batch === 1);
+      const b2 = APP_DATA.carts.filter(c => c.batch === 2);
+
+      const countAbnormal = (cartId) =>
+        APP_DATA.devices.filter(d => d.cartId === cartId && d.flags.length > 0).length;
+
+      const makeOpt = (c) => {
+        const ab = countAbnormal(c.id);
+        const tag = ab > 0 ? ` ⚠️ (${ab}台異常)` : ` ✅ (全正常)`;
+        return `<option value="${c.id}">${c.label}（共${c.capacity}台）${tag}</option>`;
+      };
+
+      sel.innerHTML = `
+        <optgroup label="第一批充電車（A–S 車，共 17 車）">
+          ${b1.map(makeOpt).join('')}
+        </optgroup>
+        <optgroup label="第二批充電車（1–20 號車，共 20 車）">
+          ${b2.map(makeOpt).join('')}
+        </optgroup>
+      `;
+
+      // 預設優先選中第一台有異常的車，方便老師一進來就看到效果
+      const firstAlertDev = APP_DATA.devices.find(d => d.flags.length > 0);
+      const defaultCart = firstAlertDev ? firstAlertDev.cartId : APP_DATA.carts[0].id;
+      sel.value = defaultCart;
+      renderCart(defaultCart);
+    }
+
+    function jumpToCart(cartId) {
+      const sel = document.getElementById('cartSelect');
+      sel.value = cartId;
+      renderCart(cartId);
+      document.getElementById('cartViewerPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderCart(cartId) {
+      const cart = APP_DATA.carts.find(c => c.id === cartId);
+      const devs = APP_DATA.devices.filter(d => d.cartId === cartId).sort((a, b) => a.slot - b.slot);
+      const abCount = devs.filter(d => d.flags.length > 0).length;
+      const avgBat = Math.round(devs.reduce((acc, d) => acc + d.battery, 0) / (devs.length || 1));
+
+      document.getElementById('cartMeta').innerHTML = `
+        <span>📦 <strong>車次：</strong>${cart.label}</span>
+        <span>📱 <strong>納管數量：</strong>${devs.length} 台</span>
+        <span>⚡ <strong>全車平均電量：</strong>${avgBat}%</span>
+        <span>🚨 <strong>異常數量：</strong><strong style="color:${abCount > 0 ? '#dc2626' : '#059669'}">${abCount} 台</strong></span>
+      `;
+
+      const grid = document.getElementById('slotsGrid');
+      grid.innerHTML = devs.map(d => {
+        let stCls = 'st-ok';
+        let barColor = '#10b981';
+        let tagText = '正常';
+        if (d.flags.includes('critical')) { stCls = 'st-critical'; barColor = '#ef4444'; tagText = '🔴 危險 <20%'; }
+        else if (d.flags.includes('low')) { stCls = 'st-low'; barColor = '#f59e0b'; tagText = '🟠 低電量'; }
+        else if (d.flags.includes('night')) { stCls = 'st-night'; barColor = '#8b5cf6'; tagText = '🟣 半夜未充飽'; }
+        else if (d.flags.includes('stale')) { stCls = 'st-stale'; barColor = '#6366f1'; tagText = '⚪ 失聯 >72hr'; }
+
+        return `
+          <div class="slot-box ${stCls}" title="最後回報：${formatLocalTime(d.reportedAt)}">
+            <div class="slot-top">
+              <span>#${String(d.slot).padStart(2, '0')}</span>
+              <span>${d.name.replace('YUSES-', '')}</span>
+            </div>
+            <div class="slot-bat">${d.battery}%</div>
+            <div class="slot-bar">
+              <div class="slot-bar-fill" style="width:${d.battery}%; background:${barColor};"></div>
+            </div>
+            <div class="slot-tag">${tagText}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyLineReport() {
+      const list = APP_DATA.devices.filter(d => d.flags && d.flags.length > 0);
+      if (list.length === 0) {
+        showToast('目前全校平板皆正常，無需通報！');
+        return;
+      }
+      const lines = [`🔋 永信國小 iPad 電量異常通報（${formatLocalTime(APP_DATA.generatedAt)}）`];
+      lines.push(`共 ${list.length} 台需要檢查：`);
+      list.forEach(d => {
+        const reasons = d.flags.map(f => FLAG_INFO[f]?.label || f).join('、');
+        lines.push(`• ${d.cartLabel}｜${d.name}（${d.battery}%）👉 ${reasons}`);
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        showToast('✅ 已複製異常通報清單，可直接貼上 LINE！');
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    init();
+  </script>
+</body>
+</html>
